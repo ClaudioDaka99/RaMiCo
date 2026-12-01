@@ -6,7 +6,7 @@ factual of ``X_c`` with the counterfactuals of ``X_not_c`` it will be
 compared with. RaMiCo then switches, one at a time, the features in which a
 factual and a counterfactual differ.
 
-The strategies of the paper are registered under these names:
+The strategies of the paper go by these names:
 
 ``"boundary"``
     Decision-Boundary mining (:class:`BoundaryStrategy`).
@@ -50,7 +50,6 @@ __all__ = [
     "RandomStrategy",
     "available_strategies",
     "get_strategy",
-    "register_strategy",
 ]
 
 logger = logging.getLogger(__name__)
@@ -79,12 +78,12 @@ class Pair(NamedTuple):
 class MiningStrategy(abc.ABC):
     """Base class of the mining strategies.
 
-    Subclasses implement :meth:`select`. Composite strategies, such as the
-    ensemble, also override :meth:`components`.
+    :meth:`select` chooses the pairs of one class; :meth:`components` lists
+    the strategies that run, several for the ensemble.
     """
 
     #: Name used in the ``strategy`` column of the rules.
-    name: str = "custom"
+    name: str
 
     @abc.abstractmethod
     def select(
@@ -264,7 +263,8 @@ class EnsembleStrategy(MiningStrategy):
     Parameters
     ----------
     strategies : sequence of MiningStrategy, optional
-        Components to combine, run in the given order.
+        Components, run in the given order; by default prototype,
+        nearest-boundary and random-pairs mining.
     """
 
     name = "ensemble"
@@ -289,45 +289,16 @@ class EnsembleStrategy(MiningStrategy):
         return f"EnsembleStrategy(strategies={list(self.strategies)!r})"
 
 
-_REGISTRY: dict[str, Callable[[], MiningStrategy]] = {}
-
-
-def register_strategy(name: str, factory: Callable[[], MiningStrategy], *, overwrite: bool = False) -> None:
-    """Make a strategy available by name.
-
-    Parameters
-    ----------
-    name : str
-        Name to use, for example in ``RaMiCo(model, strategy=name)``.
-    factory : callable
-        Called without arguments, returns a :class:`MiningStrategy`; usually
-        the strategy class itself.
-    overwrite : bool, default=False
-        Replace a strategy already registered under ``name``.
-
-    Raises
-    ------
-    ValueError
-        If ``name`` is taken and ``overwrite`` is False.
-
-    Examples
-    --------
-    >>> import numpy as np
-    >>> from ramico.strategies import MiningStrategy, Pair, register_strategy
-    >>> class FirstSamples(MiningStrategy):
-    ...     name = "first"
-    ...     def select(self, X_c, X_not_c, s, k, distance, rng):
-    ...         counterfactuals = np.arange(min(k, len(X_not_c)))
-    ...         return [Pair(i, counterfactuals) for i in range(min(s, len(X_c)))]
-    >>> register_strategy("first", FirstSamples)
-    """
-    if name in _REGISTRY and not overwrite:
-        raise ValueError(f"a strategy named {name!r} is already registered; pass overwrite=True")
-    _REGISTRY[name] = factory
+_REGISTRY: dict[str, Callable[[], MiningStrategy]] = {
+    "boundary": BoundaryStrategy,
+    "prototype": PrototypeStrategy,
+    "random": RandomStrategy,
+    "ensemble": EnsembleStrategy,
+}
 
 
 def available_strategies() -> list[str]:
-    """Names of the registered strategies, sorted."""
+    """Names accepted by ``RaMiCo(model, strategy=name)``, sorted."""
     return sorted(_REGISTRY)
 
 
@@ -337,7 +308,7 @@ def get_strategy(strategy: str | MiningStrategy) -> MiningStrategy:
     Raises
     ------
     ValueError
-        If no strategy is registered under the given name.
+        If no strategy has the given name.
     TypeError
         If ``strategy`` is neither a string nor a :class:`MiningStrategy`.
     """
@@ -350,9 +321,3 @@ def get_strategy(strategy: str | MiningStrategy) -> MiningStrategy:
             raise ValueError(f"unknown strategy {strategy!r}; available: {', '.join(available_strategies())}") from None
         return factory()
     raise TypeError(f"strategy must be a name or a MiningStrategy, not {type(strategy).__name__}")
-
-
-register_strategy("boundary", BoundaryStrategy)
-register_strategy("prototype", PrototypeStrategy)
-register_strategy("random", RandomStrategy)
-register_strategy("ensemble", EnsembleStrategy)

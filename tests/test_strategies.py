@@ -1,4 +1,4 @@
-"""Tests of the mining strategies and of their registry."""
+"""Tests of the mining strategies."""
 
 from __future__ import annotations
 
@@ -13,12 +13,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent / "golden"))
 import _harness as h
 
-from ramico import RaMiCo, strategies
+from ramico import RaMiCo
 from ramico._distance import gower_matrix
 from ramico.strategies import (
     BoundaryStrategy,
     EnsembleStrategy,
-    MiningStrategy,
     NearestBoundaryStrategy,
     Pair,
     PrototypeStrategy,
@@ -26,7 +25,6 @@ from ramico.strategies import (
     RandomStrategy,
     available_strategies,
     get_strategy,
-    register_strategy,
 )
 
 SINGLE_STRATEGIES = [RandomStrategy, BoundaryStrategy, NearestBoundaryStrategy, PrototypeStrategy, RandomPairsStrategy]
@@ -41,12 +39,6 @@ def data():
 def spaces(data):
     X, y = data
     return X[y == 0], X[y != 0]
-
-
-@pytest.fixture
-def registry(monkeypatch):
-    """A copy of the registry, restored after the test."""
-    monkeypatch.setattr(strategies, "_REGISTRY", dict(strategies._REGISTRY))
 
 
 def select(strategy, spaces, s=4, k=3, rng=None):
@@ -123,32 +115,11 @@ def test_ensemble_components(spaces):
     )
 
 
-def test_registry(registry):
+def test_names():
     assert available_strategies() == ["boundary", "ensemble", "prototype", "random"]
     assert isinstance(get_strategy("prototype"), PrototypeStrategy)
     instance = RandomStrategy()
     assert get_strategy(instance) is instance
-    with pytest.raises(ValueError, match="already registered"):
-        register_strategy("random", RandomPairsStrategy)
-    register_strategy("random", RandomPairsStrategy, overwrite=True)
-    assert isinstance(get_strategy("random"), RandomPairsStrategy)
-
-
-def test_custom_strategy_by_name(registry, data):
-    class FirstSamples(MiningStrategy):
-        name = "first"
-
-        def select(self, X_c, X_not_c, s, k, distance, rng):
-            counterfactuals = np.arange(min(k, len(X_not_c)))
-            return [Pair(i, counterfactuals) for i in range(min(s, len(X_c)))]
-
-    register_strategy("first", FirstSamples)
-    assert "first" in available_strategies() and repr(FirstSamples()) == "FirstSamples()"
-    X, y = data
-    rules = RaMiCo(
-        h.ToyModel(2), strategy="first", n_factuals=3, n_counterfactuals=4, random_state=0, isolation_forest="native"
-    ).fit(X, y, categorical_features=list(h.CATEGORICAL))
-    assert rules.strategy == "first" and set(rules.to_frame()["strategy"]) == {"first"}
 
 
 def test_pairs_are_the_pairs_of_fit(data):

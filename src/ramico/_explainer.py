@@ -52,7 +52,7 @@ class RaMiCo:
         label per row. It receives DataFrames with the columns of ``X``.
     strategy : str or MiningStrategy, default="ensemble"
         Mining strategy, by name (``"boundary"``, ``"prototype"``,
-        ``"random"``, ``"ensemble"`` or a registered one) or as an instance.
+        ``"random"`` or ``"ensemble"``) or as an instance.
     n_factuals : int, default=100
         Factual samples per class (``s`` in the paper).
     n_counterfactuals : int, default=50

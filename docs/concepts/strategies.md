@@ -30,5 +30,4 @@ of the samples, so that results do not depend on the version of numpy.
 ```python
 RaMiCo(model, strategy="boundary")  # by name
 RaMiCo(model, strategy=BoundaryStrategy(n_candidates=300))  # an instance with its own settings
-RaMiCo(model, strategy=EnsembleStrategy([PrototypeStrategy(), RandomStrategy()]))
 ```
