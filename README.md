@@ -14,7 +14,7 @@ flip the model. Aggregated, they become rules such as *thal: reversible defect â
 "disease" to "no disease"*, each with its support and a measure of how realistic its switches are.
 
 - **Model-agnostic**: anything with `predict(X)`, from scikit-learn pipelines to XGBoost or a plain function.
-- **Region-aware mining**: boundary, prototype, random and ensemble strategies, or your own.
+- **Region-aware mining**: boundary, prototype, random and ensemble strategies.
 - **Measured**: fidelity, incomprehensibility and implausibility, as in the paper, with a benchmark and statistical
   tests to compare strategies.
 - **Readable**: rules display as rich tables in notebooks, with publication tables, interactive charts and a graph
@@ -101,10 +101,13 @@ rules = RaMiCo(lambda X: (X["chol"] > 240).astype(int)).fit(X, y)
 RaMiCo(model, strategy="prototype", n_factuals=100, n_counterfactuals=50, random_state=0)
 ```
 
-`strategy` is `"boundary"`, `"prototype"`, `"random"` or `"ensemble"` (the default), or a strategy of your own (see
-below). `n_factuals` and `n_counterfactuals` are *s* and *k* of the paper: the factuals mined per class and the
-counterfactuals each factual is compared with. Larger values find more switches and take longer. Tutorial 02 compares
-the four strategies on Adult.
+`strategy` is `"boundary"`, `"prototype"`, `"random"` or `"ensemble"` (the default). `n_factuals` and
+`n_counterfactuals` are *s* and *k* of the paper: the factuals mined per class and the counterfactuals each factual
+is compared with. Larger values find more switches and take longer. Tutorial 02 compares the four strategies on
+Adult.
+
+The strategies measure distances with Gower, which handles mixed data. `RaMiCo(..., distance=f)` replaces it with any
+function `f(x, y=None)` that returns the matrix of distances between the rows of two DataFrames.
 
 ### Read the rules
 
@@ -179,34 +182,6 @@ comparison = benchmark.compare_strategies(results)  # Mann-Whitney U against the
 viz.comparison_table(results, comparison=comparison)
 viz.plot_pareto(results)
 ```
-
-### Write your own strategy
-
-A strategy receives the samples of one class (`X_c`) and of the others (`X_not_c`) and returns `s` pairs: the position
-of a factual in `X_c` and the positions of its `k` counterfactuals in `X_not_c`.
-
-```python
-import numpy as np
-from ramico.strategies import MiningStrategy, Pair, register_strategy
-
-
-class Nearest(MiningStrategy):
-    """Random factuals, each paired with its k nearest samples of the other classes."""
-
-    name = "nearest"
-
-    def select(self, X_c, X_not_c, s, k, distance, rng):
-        factuals = rng.choice(len(X_c), size=min(s, len(X_c)), replace=False)
-        d = distance(X_c.iloc[factuals], X_not_c)
-        return [Pair(int(f), np.argsort(row, kind="stable")[:k]) for f, row in zip(factuals, d)]
-
-
-register_strategy("nearest", Nearest)
-rules = RaMiCo(model, strategy="nearest", random_state=0).fit(data.X, data.y)
-```
-
-`distance` defaults to Gower, which handles mixed data. `RaMiCo(..., distance=f)` replaces it with any function
-`f(x, y=None)` that returns the matrix of distances between the rows of two DataFrames.
 
 ## Tutorials
 

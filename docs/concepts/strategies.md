@@ -22,6 +22,9 @@ What the rules describe follows from the pairs: boundary mining describes small 
 prototype mining the typical samples of each class, random mining an unbiased sample. Tutorial 02 draws the pairs of
 each strategy and compares their rules.
 
+With the same `random_state`, a strategy chooses the same pairs. Ties between equal distances are broken by the order
+of the samples, so that results do not depend on the version of numpy.
+
 ## Choosing a strategy
 
 ```python
@@ -29,12 +32,3 @@ RaMiCo(model, strategy="boundary")  # by name
 RaMiCo(model, strategy=BoundaryStrategy(n_candidates=300))  # an instance with its own settings
 RaMiCo(model, strategy=EnsembleStrategy([PrototypeStrategy(), RandomStrategy()]))
 ```
-
-## Writing one
-
-A strategy subclasses `MiningStrategy` and implements `select(X_c, X_not_c, s, k, distance, rng)`, which returns a
-list of `Pair(factual, counterfactuals)` holding row positions in `X_c` and `X_not_c`. `register_strategy(name,
-factory)` makes it available by name.
-
-Randomness must come from `rng`, so that `random_state` makes the strategy reproducible. Ties between equal
-distances are broken by the order of the samples, so that results do not depend on the version of numpy.

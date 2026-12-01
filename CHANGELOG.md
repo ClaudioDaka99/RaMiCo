@@ -19,7 +19,7 @@ First release as an installable package. The code was previously developed, as r
   (`.json.gz` to compress it); `RuleSet.load` reads it back without fitting or evaluating again. A `RuleSet` can also
   be pickled.
 - `ramico.strategies`: the boundary, prototype, random and ensemble strategies of the paper as classes with a common
-  interface, and a registry for custom strategies.
+  interface.
 - `ramico.metrics`: fidelity, incomprehensibility and implausibility, for a `RuleSet` or a DataFrame of records;
   `evaluate` returns them as a `Scores` mapping, read by name (`scores.fidelity`) or by key.
 - `ramico.benchmark`: repeated extraction and scoring over seeds, with a cache, the Mann-Whitney U test and the

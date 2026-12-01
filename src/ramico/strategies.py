@@ -18,9 +18,6 @@ The strategies of the paper are registered under these names:
     The reference configuration of the original RaMiCo
     (:class:`EnsembleStrategy`).
 
-New strategies subclass :class:`MiningStrategy` and can be registered with
-:func:`register_strategy`.
-
 Examples
 --------
 >>> from ramico.strategies import available_strategies, get_strategy
